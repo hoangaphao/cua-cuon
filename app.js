@@ -263,7 +263,13 @@ async function ketNoiBT() {
       return;
     }
     $('chuBT').textContent = 'Đang tìm…';
-    const dev = await navigator.bluetooth.requestDevice({ filters: [{ name: ghep.b }, { namePrefix: 'CuaCuon' }], optionalServices: [UUID.dv] });
+    // Trình duyệt Internet của Samsung có Bluetooth web nhưng không hiện bảng chọn máy: treo mãi ở "Đang tìm…"
+    const henTreo = setTimeout(() => {
+      $('chuBT').textContent = 'Bluetooth';
+      toast('Trình duyệt này không hiện bảng chọn Bluetooth. Dùng app mở bằng Chrome: chủ nhà vào Cài đặt → Thêm điện thoại → “Chép link”, dán link vào Chrome.', true);
+    }, 15000);
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ name: ghep.b }, { namePrefix: 'CuaCuon' }], optionalServices: [UUID.dv] })
+      .finally(() => clearTimeout(henTreo));
     dev.addEventListener('gattserverdisconnected', () => { bt.lenh = null; ve(); });
     const sv = await dev.gatt.connect();
     const dv = await sv.getPrimaryService(UUID.dv);
