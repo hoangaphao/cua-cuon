@@ -84,6 +84,8 @@
     </div>
     <button class="dong-cd" id="cdSinhHoc"><span>Mở khoá bằng vân tay / khuôn mặt</span><b id="ttSinhHoc">Tắt</b></button>
     <button class="dong-cd" id="cdBT"><span>Kết nối Bluetooth (ở gần, Android)</span><b>›</b></button>
+    <button class="dong-cd" id="cdDoiWifi"><span>Đổi WiFi cho cửa (qua Bluetooth, đứng gần)</span><b>›</b></button>
+    <button class="dong-cd" id="cdTenBT"><span>Đổi tên Bluetooth của cửa</span><b>›</b></button>
     <button class="dong-cd" id="cdKhoa"><span>Khoá app ngay</span><b>›</b></button>
     <button class="dong-cd do" id="cdHuy"><span>Huỷ ghép điện thoại này</span><b>›</b></button>
     <p class="mo nho-chu" id="cdThongTin"></p>
@@ -99,6 +101,22 @@
     <p class="mo nho-chu">Máy mới mở camera quét là vào, rồi tự đặt mã PIN riêng. Mã này như chìa khoá cửa — đừng gửi cho người lạ. Không dùng nữa thì xoá máy đó trong Cài đặt.</p>
     <button class="phu-nut" id="nutChepLink">Chép link ghép (gửi cho người nhà)</button>
     <button class="phu-nut" id="dongQR">Xong</button>
+  </div>
+</div>
+
+<div class="phu-nen an" id="tamWifi">
+  <div class="tam">
+    <div class="tay-cam"></div>
+    <h3>Đổi WiFi cho cửa</h3>
+    <p class="mo nho-chu" id="wfDangNoi">…</p>
+    <div class="nhan-nho">Mạng cửa đang thấy</div>
+    <select id="wfChon" class="o-nhap"></select>
+    <input id="wfTay" class="o-nhap" placeholder="…hoặc gõ tên WiFi" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <input id="wfMk" class="o-nhap" type="password" placeholder="Mật khẩu WiFi (mạng cửa đã nhớ thì để trống)" autocomplete="new-password">
+    <button class="chinh" id="wfLuu">Lưu &amp; nối</button>
+    <p class="mo nho-chu" id="wfBao"></p>
+    <button class="phu-nut" id="wfQuet">Quét lại</button>
+    <button class="phu-nut" id="wfDong">Đóng</button>
   </div>
 </div>
 

@@ -97,3 +97,4 @@ textarea{width:100%;background:var(--the);border:1px solid var(--vien);border-ra
 .khung-qr svg{display:block;width:100%;height:auto}
 details.tay{width:100%;margin-top:6px;color:var(--mo);font-size:14px}
 details.tay summary{cursor:pointer;padding:8px}
+.o-nhap{width:100%;background:var(--nen,#0d0f14);border:1px solid var(--vien);border-radius:14px;color:var(--chu);padding:13px;font-size:16px;margin-top:8px;font-family:inherit}

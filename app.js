@@ -6,6 +6,7 @@ const UUID = {
   thuThach: '6e7c0002-8a3b-4c3e-9d2a-c0a1c0a1c0a1',
   lenh: '6e7c0003-8a3b-4c3e-9d2a-c0a1c0a1c0a1',
   kq: '6e7c0004-8a3b-4c3e-9d2a-c0a1c0a1c0a1',
+  wifi: '6e7c0005-8a3b-4c3e-9d2a-c0a1c0a1c0a1',   // mạch 3.8+: WiFi đang nối + danh sách quét (mã hoá)
 };
 const KHOA_SAU_MS = 30000;            // rời app quá 30 giây thì khoá lại
 const TEN_LENH = { len: 'LÊN', xuong: 'XUỐNG', dung: 'DỪNG' };
@@ -13,7 +14,7 @@ const TEN_LENH = { len: 'LÊN', xuong: 'XUỐNG', dung: 'DỪNG' };
 let ghep = JSON.parse(localStorage.getItem('cc.ghep') || 'null');
 let pinPhien = null;                  // PIN đã gõ trong phiên này (chỉ nằm trong bộ nhớ)
 let mqtt = null, trangThai = null, henNoiLai = null, dangTaoMqtt = false;
-const bt = { dev: null, thuThach: null, lenh: null, kq: null };
+const bt = { dev: null, thuThach: null, lenh: null, kq: null, wifi: null };
 const choKetQua = new Map();
 let anLuc = 0, dangKhoa = true;
 
@@ -268,7 +269,8 @@ async function ketNoiBT() {
       $('chuBT').textContent = 'Bluetooth';
       toast('Trình duyệt này không hiện bảng chọn Bluetooth. Dùng app mở bằng Chrome: chủ nhà vào Cài đặt → Thêm điện thoại → “Chép link”, dán link vào Chrome.', true);
     }, 15000);
-    const dev = await navigator.bluetooth.requestDevice({ filters: [{ name: ghep.b }, { namePrefix: 'CuaCuon' }], optionalServices: [UUID.dv] })
+    // Tìm theo mã dịch vụ (không theo tên): tên Bluetooth của mạch đổi được, không lộ là cửa cuốn
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [UUID.dv] }, { name: ghep.b }, { namePrefix: 'CuaCuon' }], optionalServices: [UUID.dv] })
       .finally(() => clearTimeout(henTreo));
     dev.addEventListener('gattserverdisconnected', () => { bt.lenh = null; ve(); });
     const sv = await dev.gatt.connect();
@@ -277,6 +279,7 @@ async function ketNoiBT() {
     bt.thuThach = await dv.getCharacteristic(UUID.thuThach);
     bt.kq = await dv.getCharacteristic(UUID.kq);
     bt.lenh = await dv.getCharacteristic(UUID.lenh);
+    try { bt.wifi = await dv.getCharacteristic(UUID.wifi); } catch (e) { bt.wifi = null; }   // mạch cũ không có
     toast('Đã nối Bluetooth với ' + dev.name);
   } catch (e) {
     $('chuBT').textContent = 'Bluetooth';
@@ -284,7 +287,95 @@ async function ketNoiBT() {
     else toast('Không nối được Bluetooth (' + e.message + '). Kiểm tra: bật Bluetooth + Vị trí (GPS), và cho trình duyệt quyền “Thiết bị lân cận”. Đứng gần cửa.', true);
   }
   ve();
+  return quaBT();
 }
+
+// ---------- CÀI ĐẶT QUA BLUETOOTH (chỉ chủ nhà, mạch 3.8+) ----------
+// Mật khẩu WiFi / tên mới mã hoá bằng khoá "quantri" như lệnh thêm máy; lệnh ký bằng khoá gốc + thử thách.
+async function maHoaQT(chu) {
+  const iv = ngauNhien(12);
+  const k = await crypto.subtle.importKey('raw', await hmac(tuHex(ghep.s), 'quantri'), 'AES-GCM', false, ['encrypt']);
+  const ma = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, enc.encode(chu)));
+  const goi = new Uint8Array(12 + ma.length); goi.set(iv); goi.set(ma, 12);
+  return b64(goi);
+}
+async function guiCaiDatBT(loai, duLieu) {
+  const thuThach = dec.decode(await bt.thuThach.readValue());
+  const nonce = hex(ngauNhien(6));
+  const ky = hex(await hmac(tuHex(ghep.s), `v1|${ghep.d}|B|${loai}|${duLieu}|${thuThach}|${nonce}`));
+  await bt.lenh.writeValueWithResponse(enc.encode(`B|${loai}|${duLieu}|${thuThach}|${nonce}|${ky}`));
+  const j = JSON.parse(dec.decode(await bt.kq.readValue()));
+  return j.n === nonce ? j : { ok: false, loi: 'Trả lời lạ, thử lại' };
+}
+async function docWifiBT() {
+  if (!bt.wifi) return null;
+  try { return JSON.parse(await giaiMa(dec.decode(await bt.wifi.readValue()))); } catch (e) { return null; }
+}
+const ngu = (ms) => new Promise((ok) => setTimeout(ok, ms));
+async function canBTChuNha() {
+  if (laPhu()) { toast('Chỉ điện thoại chủ nhà làm được việc này', true); return false; }
+  if (!navigator.bluetooth) { toast('Cần Chrome trên Android (có Bluetooth). Đứng gần cửa.', true); return false; }
+  if (!quaBT() && !(await ketNoiBT())) return false;
+  if (!bt.wifi) { toast('Mạch đang chạy bản cũ, chưa đổi WiFi qua Bluetooth được', true); return false; }
+  return true;
+}
+function veWifi(j) {
+  $('wfDangNoi').textContent = j && j.w ? `Cửa đang nối: ${j.w}${j.r ? ' (' + j.r + ' dBm)' : ''}` : 'Cửa đang KHÔNG nối WiFi nào';
+  const ds = j && Array.isArray(j.ds) ? j.ds : [];
+  const chon = $('wfChon').value;
+  $('wfChon').innerHTML = '<option value="">— chọn mạng —</option>' +
+    ds.map(([t, r]) => `<option value="${chuHtml(t)}">${chuHtml(t)} · ${r >= -60 ? 'mạnh' : r >= -75 ? 'vừa' : 'yếu'} (${r})</option>`).join('');
+  if (chon) $('wfChon').value = chon;
+}
+async function quetWifiBT() {
+  $('wfBao').textContent = 'Cửa đang quét WiFi… (khoảng 5 giây)';
+  const kq = await guiCaiDatBT('quet', '-');
+  if (!kq.ok) { $('wfBao').textContent = kq.loi; return; }
+  await ngu(5000);
+  const j = await docWifiBT(); veWifi(j);
+  $('wfBao').textContent = j && j.ds && j.ds.length ? 'Chọn mạng rồi gõ mật khẩu. Chỉ chọn WiFi 2.4GHz (tên có “5G” là không được).' : 'Không thấy mạng nào — bấm Quét lại';
+}
+$('cdDoiWifi').onclick = async () => {
+  $('tamCaiDat').classList.add('an');
+  if (!(await canBTChuNha())) return;
+  $('wfMk').value = ''; $('wfTay').value = '';
+  veWifi(await docWifiBT());
+  $('tamWifi').classList.remove('an');
+  try { await quetWifiBT(); } catch (e) { $('wfBao').textContent = 'Lỗi Bluetooth: ' + e.message; }
+};
+$('wfQuet').onclick = () => quetWifiBT().catch((e) => ($('wfBao').textContent = 'Lỗi Bluetooth: ' + e.message));
+$('wfDong').onclick = () => $('tamWifi').classList.add('an');
+$('wfLuu').onclick = async () => {
+  const ten = $('wfTay').value.trim() || $('wfChon').value, mk = $('wfMk').value;
+  if (!ten) { $('wfBao').textContent = 'Chưa chọn mạng WiFi'; return; }
+  if (mk && mk.length < 8) { $('wfBao').textContent = 'Mật khẩu WiFi phải từ 8 ký tự'; return; }
+  try {
+    if (!quaBT() && !(await ketNoiBT())) return;
+    $('wfBao').textContent = 'Đang gửi…';
+    const kq = await guiCaiDatBT('wifi', await maHoaQT(ten + '\n' + mk));
+    if (!kq.ok) { $('wfBao').textContent = kq.loi; return; }
+    for (let i = 0; i < 12; i++) {           // chờ tối đa ~36 giây
+      $('wfBao').textContent = `Cửa đang nối “${ten}”… ${(i + 1) * 3} giây`;
+      await ngu(3000);
+      const j = await docWifiBT();
+      if (j && j.w === ten && j.ip) { veWifi(j); $('wfBao').textContent = `✓ Đã nối “${ten}”. Điều khiển từ xa sẽ có lại sau ít giây.`; rung(15); return; }
+    }
+    $('wfBao').textContent = `Chưa nối được “${ten}” — kiểm tra mật khẩu, và phải là WiFi 2.4GHz. Cửa sẽ tự quay về mạng cũ sau khoảng 2–3 phút.`;
+  } catch (e) { $('wfBao').textContent = 'Mất Bluetooth (' + e.message + ') — đứng gần cửa, thử lại'; }
+};
+$('cdTenBT').onclick = async () => {
+  $('tamCaiDat').classList.add('an');
+  if (!(await canBTChuNha())) return;
+  const j = await docWifiBT();
+  let ten = prompt('Tên Bluetooth mới của cửa (người khác dò Bluetooth sẽ thấy tên này):', (j && j.bt) || '');
+  if (ten === null) return;
+  ten = ten.replace(/["\\|\n]/g, '').trim();
+  if (!ten || enc.encode(ten).length > 24) { toast('Tên 1–24 ký tự (tiếng Việt có dấu tính 2–3 ký tự/chữ)', true); return; }
+  try {
+    const kq = await guiCaiDatBT('btten', await maHoaQT(ten));
+    toast(kq.ok ? `✓ Đã đổi thành “${ten}”. Cửa khởi động lại ~10 giây, rồi bấm Bluetooth để nối lại.` : kq.loi, !kq.ok);
+  } catch (e) { toast('Lỗi Bluetooth: ' + e.message, true); }
+};
 
 // ---------- GỬI LỆNH ----------
 function choKQ(nonce, ms) {
@@ -411,6 +502,7 @@ function veCaiDat() {
   const t = trangThai;
   $('ttSinhHoc').textContent = coSinhHoc() ? 'Bật' : 'Tắt';
   $('cdThemMay').hidden = laPhu();
+  $('cdDoiWifi').hidden = laPhu(); $('cdTenBT').hidden = laPhu();
   $('khoiNguoi').hidden = laPhu();
   if (!laPhu()) {
     const ds = t && Array.isArray(t.us) ? t.us : null;
