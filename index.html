@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0d0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cửa cuốn">
+<title>Cửa cuốn</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- ===== GHÉP ===== -->
+<section id="manGhep" class="man an">
+  <div class="giua">
+    <div class="logo"><svg viewBox="0 0 64 64"><use href="#hinhCua"/></svg></div>
+    <h1>Cửa cuốn</h1>
+    <p class="mo">Dán mã ghép lấy từ trang Cài đặt của bộ điều khiển<br>(mở <b>http://&lt;địa chỉ mạch&gt;/cai-dat</b> → <b>Lấy mã ghép</b>).</p>
+    <textarea id="oMaGhep" placeholder="CC1.…" rows="4" spellcheck="false"></textarea>
+    <button class="chinh" id="nutGhep">Ghép</button>
+    <div class="bao" id="baoGhep"></div>
+  </div>
+</section>
+
+<!-- ===== KHOÁ ===== -->
+<section id="manKhoa" class="man an">
+  <div class="giua">
+    <div class="logo nho"><svg viewBox="0 0 64 64"><use href="#hinhCua"/></svg></div>
+    <h2 id="tieuDeKhoa">Nhập mã PIN</h2>
+    <p class="mo" id="phuKhoa">để mở khoá app</p>
+    <div class="cham-pin" id="chamPin"></div>
+    <div class="ban-phim" id="banPhim"></div>
+    <div class="bao" id="baoKhoa"></div>
+  </div>
+</section>
+
+<!-- ===== ĐIỀU KHIỂN ===== -->
+<section id="manChinh" class="man an">
+  <header class="dau">
+    <div>
+      <div class="ten" id="tenCua">Cửa cuốn</div>
+      <div class="lenh-cuoi" id="lenhCuoi">—</div>
+    </div>
+    <button class="tron" id="nutCaiDat" aria-label="Cài đặt"><svg viewBox="0 0 24 24"><path d="M12 15.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+  </header>
+
+  <div class="ket-noi">
+    <button class="vien" id="vienMang"><span class="den"></span><span id="chuMang">Đang kết nối…</span></button>
+    <button class="vien" id="vienBT" hidden><span class="den"></span><span id="chuBT">Bluetooth</span></button>
+  </div>
+
+  <div class="cua-hinh" id="cuaHinh">
+    <div class="khung-cua"><div class="la" id="laCua"></div></div>
+  </div>
+
+  <div class="dieu-khien">
+    <button class="nut len" data-l="len"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></svg><span>LÊN</span></button>
+    <button class="nut dung" data-l="dung"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2.2"/></svg><span>DỪNG</span></button>
+    <button class="nut xuong" data-l="xuong"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg><span>XUỐNG</span></button>
+  </div>
+  <div class="goi-y" id="goiY"></div>
+</section>
+
+<!-- ===== CÀI ĐẶT (tấm trượt) ===== -->
+<div class="phu-nen an" id="tamCaiDat">
+  <div class="tam">
+    <div class="tay-cam"></div>
+    <h3>Cài đặt</h3>
+    <button class="dong-cd" id="cdSinhHoc"><span>Mở khoá bằng vân tay / khuôn mặt</span><b id="ttSinhHoc">Tắt</b></button>
+    <button class="dong-cd" id="cdBT"><span>Kết nối Bluetooth (ở gần, Android)</span><b>›</b></button>
+    <button class="dong-cd" id="cdKhoa"><span>Khoá app ngay</span><b>›</b></button>
+    <button class="dong-cd do" id="cdHuy"><span>Huỷ ghép điện thoại này</span><b>›</b></button>
+    <p class="mo nho-chu" id="cdThongTin"></p>
+    <button class="phu-nut" id="dongCaiDat">Đóng</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="hinhCua" viewBox="0 0 64 64">
+    <rect x="8" y="10" width="48" height="8" rx="3" fill="#3b82f6"/>
+    <rect x="11" y="20" width="42" height="34" rx="2" fill="none" stroke="#9fb3d1" stroke-width="3"/>
+    <path d="M14 27h36M14 34h36M14 41h36M14 48h36" stroke="#9fb3d1" stroke-width="2.4" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<script src="mqtt-mini.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
