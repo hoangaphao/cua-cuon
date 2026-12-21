@@ -1,5 +1,5 @@
-// Lưu sẵn app để mở được cả khi không có mạng (để dùng Bluetooth)
-const BAN = 'cuacuon-v1';
+﻿// Lưu sẵn app để mở được cả khi không có mạng (để dùng Bluetooth)
+const BAN = 'cuacuon-v2';
 const TEP = ['./', 'index.html', 'app.css', 'app.js', 'mqtt-mini.js', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(BAN).then((c) => c.addAll(TEP))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
