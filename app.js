@@ -39,17 +39,28 @@ function toast(chu, loi) {
 function luuGhep() { localStorage.setItem('cc.ghep', JSON.stringify(ghep)); }
 
 // ---------- GHÉP ----------
-$('nutGhep').onclick = () => {
+function docMa(t) {
+  t = (t || '').replace(/\s+/g, '');
+  const i = t.indexOf('CC1.'); if (i < 0) return null;            // nhận cả link ghép lẫn mã trần
   try {
-    const t = $('oMaGhep').value.replace(/\s+/g, '');
-    if (!t.startsWith('CC1.')) throw 0;
-    const j = JSON.parse(dec.decode(tuB64(t.slice(4))));
-    if (!/^[0-9a-f]{12}$/.test(j.d) || !/^[0-9a-f]{64}$/.test(j.s)) throw 0;
-    ghep = j; luuGhep();
-    $('oMaGhep').value = '';
-    batDau();
-  } catch (e) { $('baoGhep').textContent = 'Mã ghép không đúng — chép lại toàn bộ mã.'; }
+    const j = JSON.parse(dec.decode(tuB64(decodeURIComponent(t.slice(i + 4)))));
+    return /^[0-9a-f]{12}$/.test(j.d) && /^[0-9a-f]{64}$/.test(j.s) ? j : null;
+  } catch (e) { return null; }
+}
+function ghepBang(t) {
+  const j = docMa(t);
+  if (!j) { $('baoGhep').textContent = 'Mã ghép không đúng — chép lại toàn bộ mã.'; return false; }
+  ghep = j; luuGhep(); $('oMaGhep').value = ''; batDau(); return true;
+}
+$('nutGhep').onclick = () => ghepBang($('oMaGhep').value);
+$('nutDan').onclick = async () => {
+  try { ghepBang(await navigator.clipboard.readText()); }
+  catch (e) { $('baoGhep').textContent = 'Máy không cho đọc bộ nhớ tạm — dùng “Hoặc dán mã bằng tay”.'; }
 };
+const laIos = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const laApp = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function maGhepHienTai() { return 'CC1.' + btoa(String.fromCharCode(...enc.encode(JSON.stringify(ghep)))); }
+function linkGhep() { return location.origin + location.pathname + '#g=' + encodeURIComponent(maGhepHienTai()); }
 
 // ---------- KHOÁ / PIN ----------
 let pinNhap = '', cheDoPin = 'mo', traPin = null, saiLienTiep = 0, khoaPinDen = 0;
@@ -100,13 +111,13 @@ function xongPin(pin) {
   if (cheDoPin === 'xa') { hienMan('manChinh'); const f = traPin; traPin = null; if (pin) pinPhien = pin; f && f(pin); return; }
   moKhoa(pin);
 }
-function hienKhoa(cheDo) {
+function hienKhoa(cheDo, tieuDe, phu) {
   cheDoPin = cheDo; pinNhap = ''; $('baoKhoa').textContent = '';
-  $('tieuDeKhoa').textContent = cheDo === 'xa' ? 'Nhập PIN để mở từ xa' : 'Nhập mã PIN';
-  $('phuKhoa').textContent = cheDo === 'xa' ? 'Lệnh đang đi qua Internet' : (coSinhHoc() ? 'hoặc dùng vân tay / khuôn mặt' : 'để mở khoá app');
+  $('tieuDeKhoa').textContent = tieuDe || (cheDo === 'xa' ? 'Nhập PIN để mở từ xa' : 'Nhập mã PIN');
+  $('phuKhoa').textContent = phu || (cheDo === 'xa' ? 'Lệnh đang đi qua Internet' : (coSinhHoc() ? 'hoặc dùng vân tay / khuôn mặt' : 'để mở khoá app'));
   veBanPhim(); veCham(); hienMan('manKhoa');
 }
-function hoiPinTuXa() { return new Promise((ok) => { traPin = ok; hienKhoa('xa'); }); }
+function hoiPinTuXa(tieuDe, phu) { return new Promise((ok) => { traPin = ok; hienKhoa('xa', tieuDe, phu); }); }
 
 function khoa() {
   dangKhoa = true; pinPhien = null;
@@ -314,6 +325,21 @@ $('cdSinhHoc').onclick = () => {
   else if (!window.PublicKeyCredential) toast('Máy này không hỗ trợ', true);
   else dangKySinhHoc();
 };
+// ---------- THÊM ĐIỆN THOẠI (mã QR) ----------
+let henAnQR;
+$('cdThemMay').onclick = async () => {
+  $('tamCaiDat').classList.add('an');
+  if (!(await hoiPinTuXa('Nhập PIN để thêm máy', 'Chỉ chủ nhà mới hiện được mã ghép'))) return;
+  const qr = qrcode(0, 'M'); qr.addData(linkGhep()); qr.make();
+  $('hinhQR').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+  $('tamQR').classList.remove('an');
+  clearTimeout(henAnQR); henAnQR = setTimeout(() => $('dongQR').click(), 120000);
+};
+$('dongQR').onclick = () => { $('tamQR').classList.add('an'); $('hinhQR').innerHTML = ''; };
+$('nutChepLink').onclick = async () => {
+  try { await navigator.clipboard.writeText(linkGhep()); toast('Đã chép link ghép — gửi riêng cho người nhà'); }
+  catch (e) { toast('Không chép được', true); }
+};
 $('cdBT').onclick = () => { $('tamCaiDat').classList.add('an'); ketNoiBT(); };
 $('cdKhoa').onclick = () => { $('tamCaiDat').classList.add('an'); khoa(); };
 $('cdHuy').onclick = () => {
@@ -324,7 +350,28 @@ $('cdHuy').onclick = () => {
 
 // ---------- KHỞI ĐỘNG ----------
 function batDau() {
-  if (!ghep) { hienMan('manGhep'); return; }
+  // Mở từ link / mã QR ghép: tự ghép rồi xoá mã khỏi thanh địa chỉ
+  if (location.hash.startsWith('#g=')) {
+    const j = docMa(location.hash.slice(3));
+    history.replaceState(null, '', location.pathname);
+    if (j) {
+      ghep = j; luuGhep();
+      if (laIos && !laApp) {   // iPhone: app ở màn hình chính có bộ nhớ riêng, không chung với Safari
+        hienMan('manGhep');
+        $('goiYIos').innerHTML = '✓ Đã nhận mã ghép.<br>1. Bấm <b>Chép mã cho app</b> bên dưới.<br>2. Bấm <b>Chia sẻ → Thêm vào MH chính</b>.<br>3. Mở app, bấm <b>Dán mã đã chép</b>.' +
+          '<br><button class="chinh" id="nutChepIos">Chép mã cho app</button>';
+        $('nutChepIos').onclick = async () => {
+          try { await navigator.clipboard.writeText(maGhepHienTai()); toast('Đã chép — giờ thêm vào màn hình chính'); }
+          catch (e) { toast('Không chép được', true); }
+        };
+        return;
+      }
+    }
+  }
+  if (!ghep) {
+    $('goiYIos').textContent = laIos ? 'iPhone: đã quét mã QR bằng Safari và bấm “Chép mã cho app” thì giờ bấm “Dán mã đã chép”.' : '';
+    hienMan('manGhep'); return;
+  }
   khoa();
 }
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

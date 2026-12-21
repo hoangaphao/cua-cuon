@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="utf-8">
@@ -21,9 +21,13 @@
   <div class="giua">
     <div class="logo"><svg viewBox="0 0 64 64"><use href="#hinhCua"/></svg></div>
     <h1>Cửa cuốn</h1>
-    <p class="mo">Dán mã ghép lấy từ trang Cài đặt của bộ điều khiển<br>(mở <b>http://&lt;địa chỉ mạch&gt;/cai-dat</b> → <b>Lấy mã ghép</b>).</p>
-    <textarea id="oMaGhep" placeholder="CC1.…" rows="4" spellcheck="false"></textarea>
-    <button class="chinh" id="nutGhep">Ghép</button>
+    <p class="mo">Cách dễ nhất: trên điện thoại <b>đã ghép</b>, vào <b>Cài đặt → Thêm điện thoại khác</b>, rồi dùng <b>camera</b> máy này quét mã QR.</p>
+    <p class="mo nho-chu" id="goiYIos"></p>
+    <button class="chinh" id="nutDan">Dán mã đã chép</button>
+    <details class="tay"><summary>Hoặc dán mã bằng tay</summary>
+      <textarea id="oMaGhep" placeholder="CC1.…" rows="4" spellcheck="false"></textarea>
+      <button class="phu-nut" id="nutGhep">Ghép</button>
+    </details>
     <div class="bao" id="baoGhep"></div>
   </div>
 </section>
@@ -72,12 +76,24 @@
   <div class="tam">
     <div class="tay-cam"></div>
     <h3>Cài đặt</h3>
+    <button class="dong-cd" id="cdThemMay"><span>Thêm điện thoại khác (mã QR)</span><b>›</b></button>
     <button class="dong-cd" id="cdSinhHoc"><span>Mở khoá bằng vân tay / khuôn mặt</span><b id="ttSinhHoc">Tắt</b></button>
     <button class="dong-cd" id="cdBT"><span>Kết nối Bluetooth (ở gần, Android)</span><b>›</b></button>
     <button class="dong-cd" id="cdKhoa"><span>Khoá app ngay</span><b>›</b></button>
     <button class="dong-cd do" id="cdHuy"><span>Huỷ ghép điện thoại này</span><b>›</b></button>
     <p class="mo nho-chu" id="cdThongTin"></p>
     <button class="phu-nut" id="dongCaiDat">Đóng</button>
+  </div>
+</div>
+
+<div class="phu-nen an" id="tamQR">
+  <div class="tam giua-chu">
+    <div class="tay-cam"></div>
+    <h3>Quét bằng camera máy mới</h3>
+    <div class="khung-qr" id="hinhQR"></div>
+    <p class="mo nho-chu">Mã này như chìa khoá cửa (vẫn cần PIN để mở) — đừng gửi cho người lạ. Tự ẩn sau 2 phút.</p>
+    <button class="phu-nut" id="nutChepLink">Chép link ghép (gửi cho người nhà)</button>
+    <button class="phu-nut" id="dongQR">Xong</button>
   </div>
 </div>
 
@@ -91,6 +107,7 @@
   </symbol>
 </svg>
 
+<script src="qrcode.js"></script>
 <script src="mqtt-mini.js"></script>
 <script src="app.js"></script>
 </body>
