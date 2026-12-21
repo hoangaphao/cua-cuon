@@ -258,6 +258,10 @@ async function ketNoiBT() {
     return;
   }
   try {
+    if (navigator.bluetooth.getAvailability && !(await navigator.bluetooth.getAvailability())) {
+      toast('Trình duyệt không dùng được Bluetooth: bật Bluetooth + Vị trí (GPS), và cho trình duyệt quyền “Thiết bị lân cận” trong Cài đặt → Ứng dụng.', true);
+      return;
+    }
     $('chuBT').textContent = 'Đang tìm…';
     const dev = await navigator.bluetooth.requestDevice({ filters: [{ name: ghep.b }, { namePrefix: 'CuaCuon' }], optionalServices: [UUID.dv] });
     dev.addEventListener('gattserverdisconnected', () => { bt.lenh = null; ve(); });
