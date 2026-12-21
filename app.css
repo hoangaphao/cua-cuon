@@ -8,7 +8,7 @@ html,body{height:100%;background:var(--nen);color:var(--chu);
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;overscroll-behavior:none}
 body{background:radial-gradient(130% 55% at 50% -5%,#1c2436 0%,var(--nen) 62%) fixed}
 button{font-family:inherit;border:0;cursor:pointer;color:inherit;background:none}
-.an{display:none!important}
+.an,[hidden]{display:none!important}
 .man{min-height:100%;max-width:440px;margin:auto;padding:calc(18px + var(--an-tren)) 20px calc(22px + var(--an-duoi));display:flex;flex-direction:column}
 .giua{margin:auto 0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;width:100%}
 h1{font-size:26px;font-weight:750;letter-spacing:-.02em}
@@ -78,8 +78,14 @@ textarea{width:100%;background:var(--the);border:1px solid var(--vien);border-ra
 .tam h3{font-size:18px;margin-bottom:10px}
 .dong-cd{width:100%;display:flex;justify-content:space-between;align-items:center;padding:15px 14px;background:var(--the2);border-radius:14px;margin-bottom:8px;font-size:15px;text-align:left}
 .dong-cd b{color:var(--mo);font-weight:500}.dong-cd.do{color:#ff8a8f}
-.phu-nut{width:100%;padding:14px;border-radius:14px;background:#2a2f3b;margin-top:8px;font-size:15px}
+.phu-nut{width:100%;padding:14px;border-radius:14px;background:#3a4252;margin-top:8px;font-size:15px;font-weight:600;color:#fff}
 .nho-chu{font-size:12px;margin:8px 2px}
+.dong-cd.xanh{color:#7fb2ff}
+.tam{max-height:92vh;overflow-y:auto}
+.nhan-nho{font-size:12.5px;color:var(--mo);margin:14px 4px 6px;text-transform:uppercase;letter-spacing:.05em}
+.dong-nguoi{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--the2);border-radius:14px;margin-bottom:6px;font-size:15px;min-height:48px}
+.nut-xoa{padding:8px 14px;border-radius:10px;background:#3a2328;color:#ff8a8f;font-weight:600;font-size:14px}
+.phim.chu-nho{font-size:16px;font-weight:650;color:#7fb2ff}
 
 .toast{position:fixed;left:50%;top:calc(14px + var(--an-tren));transform:translate(-50%,-30px);opacity:0;background:#f1f3f7;color:#111;
   padding:12px 18px;border-radius:14px;font-size:14.5px;font-weight:600;transition:.25s;z-index:20;max-width:88%;text-align:center;box-shadow:0 10px 30px -10px #000}

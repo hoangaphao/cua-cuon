@@ -21,7 +21,7 @@
   <div class="giua">
     <div class="logo"><svg viewBox="0 0 64 64"><use href="#hinhCua"/></svg></div>
     <h1>Cửa cuốn</h1>
-    <p class="mo">Cách dễ nhất: trên điện thoại <b>đã ghép</b>, vào <b>Cài đặt → Thêm điện thoại khác</b>, rồi dùng <b>camera</b> máy này quét mã QR.</p>
+    <p class="mo">Nhờ <b>chủ nhà</b> vào <b>Cài đặt → Thêm điện thoại</b>, rồi dùng <b>camera</b> máy này quét mã QR là xong.</p>
     <p class="mo nho-chu" id="goiYIos"></p>
     <button class="chinh" id="nutDan">Dán mã đã chép</button>
     <details class="tay"><summary>Hoặc dán mã bằng tay</summary>
@@ -76,7 +76,12 @@
   <div class="tam">
     <div class="tay-cam"></div>
     <h3>Cài đặt</h3>
-    <button class="dong-cd" id="cdThemMay"><span>Thêm điện thoại khác (mã QR)</span><b>›</b></button>
+    <button class="dong-cd" id="cdThemMay"><span>Thêm điện thoại (hiện mã QR cho máy mới quét)</span><b>›</b></button>
+    <div id="khoiNguoi">
+      <div class="nhan-nho">Các máy được mở cửa</div>
+      <div id="dsNguoi"></div>
+      <button class="dong-cd xanh" id="cdCapNhat" hidden><span id="chuCapNhat">Cập nhật mạch</span><b>›</b></button>
+    </div>
     <button class="dong-cd" id="cdSinhHoc"><span>Mở khoá bằng vân tay / khuôn mặt</span><b id="ttSinhHoc">Tắt</b></button>
     <button class="dong-cd" id="cdBT"><span>Kết nối Bluetooth (ở gần, Android)</span><b>›</b></button>
     <button class="dong-cd" id="cdKhoa"><span>Khoá app ngay</span><b>›</b></button>
@@ -89,9 +94,9 @@
 <div class="phu-nen an" id="tamQR">
   <div class="tam giua-chu">
     <div class="tay-cam"></div>
-    <h3>Quét bằng camera máy mới</h3>
+    <h3 id="tieuDeQR">Quét bằng camera máy mới</h3>
     <div class="khung-qr" id="hinhQR"></div>
-    <p class="mo nho-chu">Mã này như chìa khoá cửa (vẫn cần PIN để mở) — đừng gửi cho người lạ. Tự ẩn sau 2 phút.</p>
+    <p class="mo nho-chu">Máy mới mở camera quét là vào, rồi tự đặt mã PIN riêng. Mã này như chìa khoá cửa — đừng gửi cho người lạ. Không dùng nữa thì xoá máy đó trong Cài đặt.</p>
     <button class="phu-nut" id="nutChepLink">Chép link ghép (gửi cho người nhà)</button>
     <button class="phu-nut" id="dongQR">Xong</button>
   </div>
