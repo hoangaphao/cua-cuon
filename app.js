@@ -13,6 +13,12 @@ const TEN_LENH = { len: 'LÊN', xuong: 'XUỐNG', dung: 'DỪNG' };
 
 let ghep = JSON.parse(localStorage.getItem('cc.ghep') || 'null');
 let pinPhien = null;                  // PIN đã gõ trong phiên này (chỉ nằm trong bộ nhớ)
+// 22/12 Phước: chỉ hỏi mã lúc mở app, bấm nút KHÔNG hỏi PIN nữa. Chủ nhà mở khoá đúng PIN (= PIN cửa) thì lưu
+// khoá ký lệnh HMAC(bí mật, 'pin|'+PIN) trên máy (cc.kp, không lưu PIN). Mạch báo sai PIN (đã đổi PIN) thì quên khoá.
+const coKhoaPin = () => !!(pinPhien || localStorage.getItem('cc.kp'));
+async function layKhoaPin() { return pinPhien ? hmac(tuHex(ghep.s), 'pin|' + pinPhien) : tuHex(localStorage.getItem('cc.kp')); }
+function nhoKhoaPin(pin) { if (pin && ghep && !laPhu()) hmac(tuHex(ghep.s), 'pin|' + pin).then((k) => localStorage.setItem('cc.kp', hex(k))); }
+function quenKhoaPin() { pinPhien = null; localStorage.removeItem('cc.kp'); }
 let mqtt = null, trangThai = null, henNoiLai = null, dangTaoMqtt = false;
 const bt = { dev: null, thuThach: null, lenh: null, kq: null, wifi: null };
 const choKetQua = new Map();
@@ -141,7 +147,7 @@ function saiPin() {
 }
 function xongPin(pin) {
   pinNhap = ''; veCham();
-  if (cheDoPin === 'xa') { hienMan('manChinh'); const f = traPin; traPin = null; if (pin) pinPhien = pin; f && f(pin); return; }
+  if (cheDoPin === 'xa') { hienMan('manChinh'); const f = traPin; traPin = null; if (pin) { pinPhien = pin; nhoKhoaPin(pin); } f && f(pin); return; }
   moKhoa(pin);
 }
 function hienKhoa(cheDo, tieuDe, phu) {
@@ -177,7 +183,7 @@ function khoa() {
   if (coSinhHoc()) setTimeout(thuSinhHoc, 250);
 }
 function moKhoa(pin) {
-  dangKhoa = false; if (pin) pinPhien = pin;
+  dangKhoa = false; if (pin) { pinPhien = pin; nhoKhoaPin(pin); }
   hienMan('manChinh'); ve();
   ketNoiMqtt();
   if (pin && !coSinhHoc() && !localStorage.getItem('cc.dahoi') && window.PublicKeyCredential) {
@@ -403,7 +409,7 @@ async function guiQuaMang(l, nonce) {
     const ky = hex(await hmac(tuHex(ghep.ku), `v1|${ghep.d}|${l}|${giay}|${nonce}|net|u${ghep.id}`));
     tin = `${ghep.id}|${giay}|${nonce}|${ky}`;
   } else {
-    const khoaPin = await hmac(tuHex(ghep.s), 'pin|' + pinPhien);
+    const khoaPin = await layKhoaPin();
     const ky = hex(await hmac(khoaPin, `v1|${ghep.d}|${l}|${giay}|${nonce}|net`));
     tin = `${giay}|${nonce}|${ky}`;
   }
@@ -414,14 +420,14 @@ async function guiQuaMang(l, nonce) {
 // Lệnh quản trị của chủ nhà (thêm / xoá máy, cập nhật mạch): ký bằng khoá gốc + PIN cửa
 async function guiQuanTri(loai, duLieu) {
   if (!quaMang()) return { ok: false, loi: 'Cửa phải đang trực tuyến (Internet) mới làm được việc này' };
-  if (!pinPhien && !(await hoiPinTuXa('Nhập PIN cửa', 'Chỉ chủ nhà làm được việc này'))) return null;
+  if (!coKhoaPin() && !(await hoiPinTuXa('Nhập PIN cửa', 'Chỉ chủ nhà làm được việc này'))) return null;
   const giay = Math.floor(Date.now() / 1000), nonce = hex(ngauNhien(6));
-  const khoaPin = await hmac(tuHex(ghep.s), 'pin|' + pinPhien);
+  const khoaPin = await layKhoaPin();
   const ky = hex(await hmac(khoaPin, `v1|${ghep.d}|A|${loai}|${duLieu}|${giay}|${nonce}`));
   const cho = choKQ(nonce, 8000);
   mqtt.publish((await chuDeGoc()) + '/l', `A|${loai}|${duLieu}|${giay}|${nonce}|${ky}`);
   const kq = await cho;
-  if (!kq.ok && /PIN/.test(kq.loi || '')) pinPhien = null;
+  if (!kq.ok && /PIN/.test(kq.loi || '')) quenKhoaPin();
   return kq;
 }
 const quaBT = () => !!(bt.lenh && bt.dev && bt.dev.gatt.connected);
@@ -430,6 +436,7 @@ const cuaSong = () => !!(trangThai && trangThai.on && Date.now() - (trangThai.nh
 const quaMang = () => !!(mqtt && mqtt.daNoi && cuaSong());
 
 async function gui(l, nut) {
+  if (nut.disabled) return;
   rung(25);
   const nonce = hex(ngauNhien(6));
   let kq;
@@ -437,9 +444,9 @@ async function gui(l, nut) {
   try {
     if (quaBT()) kq = await guiQuaBT(l, nonce);
     else if (quaMang()) {
-      if (!laPhu() && !pinPhien) { nut.classList.remove('dang'); if (!(await hoiPinTuXa())) return; nut.classList.add('dang'); }
+      if (!laPhu() && !coKhoaPin()) { nut.classList.remove('dang'); if (!(await hoiPinTuXa())) return; nut.classList.add('dang'); }
       kq = await guiQuaMang(l, nonce);
-      if (!laPhu() && !kq.ok && /PIN/.test(kq.loi || '')) pinPhien = null;
+      if (!laPhu() && !kq.ok && /PIN/.test(kq.loi || '')) quenKhoaPin();
     } else kq = { ok: false, loi: loiKhongToi() };
   } catch (e) { kq = { ok: false, loi: 'Lỗi gửi lệnh: ' + e.message }; }
   nut.classList.remove('dang');
@@ -486,7 +493,12 @@ function ve() {
   else datVien('vienBT', '', 'Bluetooth');
 
   const coDuong = quaBT() || quaMang();
-  $('goiY').textContent = coDuong ? (quaBT() ? 'Đang điều khiển qua Bluetooth' : (pinPhien || laPhu() ? 'Điều khiển qua Internet' : 'Điều khiển qua Internet — sẽ hỏi PIN')) : loiKhongToi();
+  $('goiY').textContent = coDuong ? (quaBT() ? 'Đang điều khiển qua Bluetooth' : (coKhoaPin() || laPhu() ? 'Điều khiển qua Internet' : 'Điều khiển qua Internet — sẽ hỏi PIN')) : loiKhongToi();
+  // 22/12 Phước: lệnh cuối là LÊN thì khoá XUỐNG (và ngược lại) tới khi bấm DỪNG. Lấy từ trạng thái mạch
+  // nên mọi điện thoại giống nhau. Chuỗi lệnh cuối dạng "LÊN · chủ nhà" / "XUỐNG" / "DỪNG".
+  const lc = (t && t.lc) || '';
+  document.querySelector('.nut.xuong').disabled = /^LÊN/.test(lc);
+  document.querySelector('.nut.len').disabled = /^XUỐNG/.test(lc);
   if (laPhu() && t && Array.isArray(t.us) && cuaSong() && !t.us.some((u) => u.i === ghep.id)) $('goiY').textContent = 'Máy này đã bị chủ nhà gỡ quyền';
 }
 setInterval(() => { ve(); if (mqtt && mqtt.daNoi && !cuaSong() && ghep) chuDeGoc().then((g) => mqtt.publish(g + '/l', '?')); }, 20000);
@@ -587,7 +599,7 @@ $('cdBT').onclick = () => { $('tamCaiDat').classList.add('an'); ketNoiBT(); };
 $('cdKhoa').onclick = () => { $('tamCaiDat').classList.add('an'); khoa(); };
 $('cdHuy').onclick = () => {
   if (!confirm('Huỷ ghép? Muốn dùng lại phải dán mã ghép mới.')) return;
-  ['cc.ghep', 'cc.sinhhoc', 'cc.dahoi'].forEach((k) => localStorage.removeItem(k));
+  ['cc.ghep', 'cc.sinhhoc', 'cc.dahoi', 'cc.kp'].forEach((k) => localStorage.removeItem(k));
   location.reload();
 };
 
