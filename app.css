@@ -51,9 +51,10 @@ textarea{width:100%;background:var(--the);border:1px solid var(--vien);border-ra
 .cua-hinh{display:flex;justify-content:center;margin:18px 0 6px;flex:1;align-items:center;min-height:120px}
 .khung-cua{width:150px;height:118px;border-radius:10px 10px 4px 4px;border:3px solid #2b3242;border-top-width:12px;border-top-color:#35415a;
   position:relative;overflow:hidden;background:#0a0c10}
-.la{position:absolute;left:0;right:0;top:0;height:100%;transition:height 1.4s cubic-bezier(.4,.1,.2,1);
+.la{position:absolute;left:0;right:0;top:0;height:100%;transition:height .5s linear;
   background:repeating-linear-gradient(180deg,#5d6a82 0 9px,#46516a 9px 12px)}
-.cua-hinh.len .la{height:18%}.cua-hinh.xuong .la{height:100%}
+.cua-hinh.chay .la{background:repeating-linear-gradient(180deg,#34b27a 0 9px,#23875a 9px 12px)}
+.cua-hinh.chay .khung-cua{border-color:#2d5a45;border-top-color:#2f7a57}
 
 .dieu-khien{display:flex;flex-direction:column;gap:12px;margin-top:10px}
 .nut{height:96px;border-radius:26px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:21px;font-weight:720;letter-spacing:.06em;

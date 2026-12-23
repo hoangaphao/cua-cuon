@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder(), dec = new TextDecoder();
 const UUID = {
@@ -249,7 +249,7 @@ async function ketNoiMqtt() {
       trangThai = j; trangThai.nhanLuc = Date.now();
       if (!laPhu() && j.pk && j.pk !== ghep.k) { ghep.k = j.pk; luuGhep(); }
       if (j.ten && j.ten !== ghep.n) { ghep.n = j.ten; luuGhep(); }
-      if (!daVeCua && j.lc) { datCua(j.lc); daVeCua = true; }
+      if (j.lc) ghiLenh(j.lc, j.t);
       ve();
       if (!$('tamCaiDat').classList.contains('an')) veCaiDat();
     } else if (chuDe === g + '/k') { const f = choKetQua.get(j.n); f && f(j); }
@@ -462,13 +462,50 @@ function loiKhongToi() {
 }
 
 // ---------- VẼ ----------
-let daVeCua = false;
-function datCua(lc) {
-  const c = $('cuaHinh'), la = $('laCua');
-  if (/LÊN/.test(lc)) { la.style.height = ''; c.className = 'cua-hinh len'; }
-  else if (/XUỐNG/.test(lc)) { la.style.height = ''; c.className = 'cua-hinh xuong'; }
-  else { la.style.height = getComputedStyle(la).height; c.className = 'cua-hinh'; }
+// 23/12 Phước: một chu trình cửa = 50 giây. Bấm LÊN/XUỐNG thì hình cửa chạy dần trong 50 giây (lá màu xanh),
+// nút ngược chiều khoá tới khi bấm DỪNG hoặc hết 50 giây. Tính theo GIỜ BẤM do mạch báo (trangThai.t), nên
+// thoát app vào lại giữa chừng vẫn thấy cửa đang chạy đúng chỗ; lưu cc.ht để mở app lên là đúng ngay.
+// (var + function: ve() có thể chạy lúc khởi động, trước khi tới dòng này)
+var CHU_TRINH = 50000, MO_HET = 0.18;   // chiều cao lá cửa: 1 = đóng hết, 0.18 = mở hết
+var hanhTrinh = docHanhTrinh();          // {lc, luc (ms), tu (vị trí lúc bấm)}
+function docHanhTrinh() { try { return JSON.parse(localStorage.getItem('cc.ht')); } catch (e) { return null; } }
+function loaiLenh(lc) { return /^LÊN/.test(lc || '') ? 'LÊN' : /^XUỐNG/.test(lc || '') ? 'XUỐNG' : /^DỪNG/.test(lc || '') ? 'DỪNG' : ''; }
+function viTri(h, luc) {
+  if (h === undefined) h = docHanhTrinh();
+  if (!h) return 1;
+  const di = (Math.max(0, luc - h.luc) / 50000) * (1 - 0.18);
+  if (h.lc === 'LÊN') return Math.max(0.18, h.tu - di);
+  if (h.lc === 'XUỐNG') return Math.min(1, h.tu + di);
+  return h.tu;
 }
+function conLai(luc) {
+  if (hanhTrinh === undefined) hanhTrinh = docHanhTrinh();
+  return hanhTrinh && hanhTrinh.lc !== 'DỪNG' ? Math.max(0, 50000 - (luc - hanhTrinh.luc)) : 0;
+}
+function ghiLenh(lc, lucGiay) {
+  if (hanhTrinh === undefined) hanhTrinh = docHanhTrinh();
+  const l = loaiLenh(lc); if (!l) return;
+  const luc = lucGiay > 1e9 ? lucGiay * 1000 : Date.now();
+  if (hanhTrinh && hanhTrinh.lc === l && Math.abs(hanhTrinh.luc - luc) < 4000) return;   // cùng một lần bấm (app báo + mạch báo lại)
+  if (hanhTrinh && luc < hanhTrinh.luc - 4000) return;                                     // tin cũ hơn cái đang có
+  const tu = hanhTrinh ? viTri(hanhTrinh, luc) : l === 'XUỐNG' ? 0.18 : 1;
+  hanhTrinh = { lc: l, luc, tu };
+  localStorage.setItem('cc.ht', JSON.stringify(hanhTrinh));
+}
+function datCua(lc, lucGiay) { ghiLenh(lc, lucGiay); veCua(); }
+function veCua() {
+  if (!ghep) return;
+  const bay = Date.now(), con = conLai(bay), chay = con > 0;
+  $('laCua').style.height = (viTri(hanhTrinh, bay) * 100).toFixed(2) + '%';
+  $('cuaHinh').classList.toggle('chay', chay);
+  const l = chay ? hanhTrinh.lc : '';
+  document.querySelector('.nut.xuong').disabled = l === 'LÊN';
+  document.querySelector('.nut.len').disabled = l === 'XUỐNG';
+  const t = trangThai;
+  $('lenhCuoi').textContent = chay ? `Cửa đang ${l === 'LÊN' ? 'lên' : 'xuống'} · còn ${Math.ceil(con / 1000)} giây`
+    : t && t.lc && t.lc !== 'chưa có' ? `Lệnh cuối: ${t.lc}${t.t > 1e9 ? ' · ' + truoc(t.t) : ''}` : 'Chưa có lệnh nào';
+}
+setInterval(veCua, 500);
 function truoc(giay) {
   const s = Math.floor(Date.now() / 1000) - giay;
   if (s < 60) return 'vừa xong'; if (s < 3600) return Math.floor(s / 60) + ' phút trước';
@@ -479,8 +516,6 @@ function ve() {
   if (!ghep) return;
   $('tenCua').textContent = ghep.n || 'Cửa cuốn';
   const t = trangThai;
-  $('lenhCuoi').textContent = t && t.lc && t.lc !== 'chưa có' ? `Lệnh cuối: ${t.lc}${t.t > 1e9 ? ' · ' + truoc(t.t) : ''}` : 'Chưa có lệnh nào';
-
   if (!ghep.h) datVien('vienMang', 'loi', 'Chưa cài điều khiển từ xa');
   else if (!navigator.onLine) datVien('vienMang', 'loi', 'Điện thoại không có mạng');
   else if (!mqtt || !mqtt.daNoi) datVien('vienMang', 'cho', mqtt && mqtt.loi ? mqtt.loi : 'Đang kết nối…');
@@ -494,11 +529,8 @@ function ve() {
 
   const coDuong = quaBT() || quaMang();
   $('goiY').textContent = coDuong ? (quaBT() ? 'Đang điều khiển qua Bluetooth' : (coKhoaPin() || laPhu() ? 'Điều khiển qua Internet' : 'Điều khiển qua Internet — sẽ hỏi PIN')) : loiKhongToi();
-  // 22/12 Phước: lệnh cuối là LÊN thì khoá XUỐNG (và ngược lại) tới khi bấm DỪNG. Lấy từ trạng thái mạch
-  // nên mọi điện thoại giống nhau. Chuỗi lệnh cuối dạng "LÊN · chủ nhà" / "XUỐNG" / "DỪNG".
-  const lc = (t && t.lc) || '';
-  document.querySelector('.nut.xuong').disabled = /^LÊN/.test(lc);
-  document.querySelector('.nut.len').disabled = /^XUỐNG/.test(lc);
+  // 22/12 Phước: lệnh cuối là LÊN thì khoá XUỐNG (và ngược lại) tới khi bấm DỪNG; 23/12 thêm: hoặc hết 50 giây.
+  veCua();
   if (laPhu() && t && Array.isArray(t.us) && cuaSong() && !t.us.some((u) => u.i === ghep.id)) $('goiY').textContent = 'Máy này đã bị chủ nhà gỡ quyền';
 }
 setInterval(() => { ve(); if (mqtt && mqtt.daNoi && !cuaSong() && ghep) chuDeGoc().then((g) => mqtt.publish(g + '/l', '?')); }, 20000);
